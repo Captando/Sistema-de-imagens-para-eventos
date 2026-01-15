@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VouSempre - Convites Digitais para Eventos</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .event-card {
+            transition: all 0.3s ease;
+        }
+
+        .event-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 20px 40px rgba(99, 102, 241, 0.3);
+        }
+
+        .gradient-text {
+            background: linear-gradient(135deg, #6366F1 0%, #8B5CF6 50%, #D946EF 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .hero-gradient {
+            background: linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #1e1b4b 100%);
+        }
+    </style>
+</head>
+
+<body class="bg-gray-900 min-h-screen text-white">
+
+    <!-- Hero Section -->
+    <header class="hero-gradient">
+        <nav class="max-w-6xl mx-auto px-4 py-4 flex justify-between items-center">
+            <h1 class="text-2xl font-bold">
+                <span class="gradient-text">VouSempre</span>
+            </h1>
+            <a href="/admin/login" class="text-gray-400 hover:text-white text-sm transition-colors">
+                Admin →
+            </a>
+        </nav>
+
+        <div class="max-w-4xl mx-auto px-4 py-16 text-center">
+            <h2 class="text-4xl md:text-5xl font-bold mb-4">
+                Crie <span class="gradient-text">convites personalizados</span><br>para seus eventos
+            </h2>
+            <p class="text-gray-400 text-lg mb-8 max-w-2xl mx-auto">
+                Seus convidados podem personalizar os convites com suas próprias fotos e compartilhar diretamente nas
+                redes sociais.
+            </p>
+            <div class="flex justify-center gap-4 flex-wrap">
+                <div class="bg-gray-800/50 backdrop-blur px-4 py-2 rounded-full text-sm text-gray-300">
+                    ✨ Fácil de usar
+                </div>
+                <div class="bg-gray-800/50 backdrop-blur px-4 py-2 rounded-full text-sm text-gray-300">
+                    📱 Mobile First
+                </div>
+                <div class="bg-gray-800/50 backdrop-blur px-4 py-2 rounded-full text-sm text-gray-300">
+                    🚀 Compartilhe direto
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Events Section -->
+    <main class="max-w-6xl mx-auto px-4 py-12">
+
+        {% if events %}
+        <div class="text-center mb-10">
+            <h3 class="text-2xl font-bold mb-2">Eventos Disponíveis</h3>
+            <p class="text-gray-400">Escolha um evento e personalize seu convite</p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {% for event in events %}
+            <a href="{{ event.link }}"
+                class="event-card block bg-gray-800 rounded-2xl overflow-hidden border border-gray-700 hover:border-indigo-500">
+                <div class="aspect-[3/4] relative bg-gray-700">
+                    <img src="{{ event.template_url }}" alt="{{ event.evento }}"
+                        class="absolute inset-0 w-full h-full object-cover">
+                </div>
+                <div class="p-4">
+                    <p class="text-xs text-indigo-400 uppercase tracking-wide">{{ event.empresa }}</p>
+                    <h4 class="text-lg font-bold text-white mt-1">{{ event.evento }}</h4>
+                    <div class="mt-3 flex items-center text-sm text-gray-400">
+                        <span>Personalizar convite →</span>
+                    </div>
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+
+        {% else %}
+        <div class="text-center py-20">
+            <div class="text-6xl mb-4">📭</div>
+            <h3 class="text-xl font-bold text-gray-400 mb-2">Nenhum evento disponível</h3>
+            <p class="text-gray-500 mb-6">Os eventos aparecerão aqui quando forem criados.</p>
+            <a href="/admin/login"
+                class="inline-block bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-6 rounded-lg transition-colors">
+                Criar Evento
+            </a>
+        </div>
+        {% endif %}
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-gray-800 py-8 mt-12">
+        <div class="max-w-6xl mx-auto px-4 text-center">
+            <p class="text-gray-500 text-sm">Desenvolvido por <span class="text-indigo-400">Captando</span></p>
+        </div>
+    </footer>
+
+</body>
+
+</html>

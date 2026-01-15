@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin - VouSempre</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="bg-gray-900 min-h-screen text-white">
+
+    <!-- Header -->
+    <header class="bg-gray-800 shadow-lg">
+        <div class="max-w-6xl mx-auto px-4 py-4 flex justify-between items-center">
+            <h1 class="text-xl font-bold">VouSempre <span class="text-indigo-400">Admin</span></h1>
+            <div class="flex items-center gap-4">
+                <span class="text-gray-400 text-sm">👤 {{ admin }}</span>
+                <a href="/admin/logout" class="text-red-400 hover:text-red-300 text-sm">Sair</a>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-6xl mx-auto px-4 py-8">
+
+        <!-- Create New Event -->
+        <div class="bg-gray-800 rounded-xl p-6 mb-8">
+            <h2 class="text-lg font-bold mb-4">➕ Criar Novo Evento</h2>
+            <form action="/admin/upload" method="post" enctype="multipart/form-data" class="grid md:grid-cols-4 gap-4">
+                <div>
+                    <label class="block text-sm text-gray-400 mb-1">Empresa</label>
+                    <input type="text" name="company_slug" required placeholder="ex: techcorp"
+                        class="w-full bg-gray-700 border border-gray-600 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-indigo-500">
+                </div>
+                <div>
+                    <label class="block text-sm text-gray-400 mb-1">Evento</label>
+                    <input type="text" name="event_slug" required placeholder="ex: summit2026"
+                        class="w-full bg-gray-700 border border-gray-600 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-indigo-500">
+                </div>
+                <div>
+                    <label class="block text-sm text-gray-400 mb-1">Template PNG</label>
+                    <input type="file" name="file" accept="image/png" required
+                        class="w-full bg-gray-700 border border-gray-600 rounded-lg px-3 py-2 text-white text-sm file:mr-3 file:py-1 file:px-3 file:rounded-full file:border-0 file:text-sm file:bg-indigo-600 file:text-white hover:file:bg-indigo-700">
+                </div>
+                <div class="flex items-end">
+                    <button type="submit"
+                        class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-4 rounded-lg transition-colors">
+                        Criar
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Events List -->
+        <div class="bg-gray-800 rounded-xl overflow-hidden">
+            <div class="px-6 py-4 border-b border-gray-700">
+                <h2 class="text-lg font-bold">📋 Eventos Criados</h2>
+            </div>
+
+            {% if events %}
+            <div class="overflow-x-auto">
+                <table class="w-full">
+                    <thead class="bg-gray-700/50">
+                        <tr>
+                            <th class="text-left px-6 py-3 text-sm font-medium text-gray-300">Empresa</th>
+                            <th class="text-left px-6 py-3 text-sm font-medium text-gray-300">Evento</th>
+                            <th class="text-center px-6 py-3 text-sm font-medium text-gray-300">Convites Gerados</th>
+                            <th class="text-center px-6 py-3 text-sm font-medium text-gray-300">Criado em</th>
+                            <th class="text-center px-6 py-3 text-sm font-medium text-gray-300">Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-700">
+                        {% for event in events %}
+                        <tr class="hover:bg-gray-700/30 transition-colors">
+                            <td class="px-6 py-4">
+                                <span class="font-medium text-white">{{ event.empresa }}</span>
+                            </td>
+                            <td class="px-6 py-4">
+                                <span class="text-indigo-400">{{ event.evento }}</span>
+                            </td>
+                            <td class="px-6 py-4 text-center">
+                                <span
+                                    class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-green-500/20 text-green-400">
+                                    {{ event.convites }}
+                                </span>
+                            </td>
+                            <td class="px-6 py-4 text-center text-gray-400 text-sm">
+                                {{ event.created_at }}
+                            </td>
+                            <td class="px-6 py-4 text-center">
+                                <div class="flex justify-center gap-2">
+                                    <a href="{{ event.link }}" target="_blank"
+                                        class="inline-flex items-center px-3 py-1 rounded-lg text-sm bg-blue-600 hover:bg-blue-700 text-white transition-colors">
+                                        🔗 Abrir
+                                    </a>
+                                    <button onclick="copyLink('{{ event.link }}')"
+                                        class="inline-flex items-center px-3 py-1 rounded-lg text-sm bg-gray-600 hover:bg-gray-500 text-white transition-colors">
+                                        📋 Copiar
+                                    </button>
+                                    <button onclick="deleteEvent({{ event.id }})"
+                                        class="inline-flex items-center px-3 py-1 rounded-lg text-sm bg-red-600 hover:bg-red-700 text-white transition-colors">
+                                        🗑️
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="px-6 py-12 text-center text-gray-400">
+                <p class="text-4xl mb-2">📭</p>
+                <p>Nenhum evento criado ainda</p>
+            </div>
+            {% endif %}
+        </div>
+    </main>
+
+    <footer class="text-center py-6 text-gray-500 text-sm">
+        Desenvolvido por Captando
+    </footer>
+
+    <script>
+        function copyLink(link) {
+            const fullUrl = window.location.origin + link;
+            navigator.clipboard.writeText(fullUrl).then(() => {
+                alert('Link copiado: ' + fullUrl);
+            });
+        }
+
+        async function deleteEvent(id) {
+            if (!confirm('Tem certeza que deseja excluir este evento?')) return;
+
+            const resp = await fetch('/admin/event/' + id, { method: 'DELETE' });
+            if (resp.ok) {
+                location.reload();
+            } else {
+                alert('Erro ao excluir');
+            }
+        }
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>{{ event|title }} - {{ company|title }}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            overscroll-behavior: none;
+        }
+
+        #editor-container {
+            touch-action: none;
+            position: relative;
+        }
+
+        #user-photo {
+            position: absolute;
+            transform-origin: center center;
+            cursor: grab;
+        }
+
+        #user-photo:active {
+            cursor: grabbing;
+        }
+
+        #template-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        .control-btn {
+            width: 48px;
+            height: 48px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #374151;
+            border-radius: 12px;
+            transition: all 0.15s;
+            border: 2px solid transparent;
+        }
+
+        .control-btn:hover {
+            background: #4B5563;
+            border-color: #6366F1;
+        }
+
+        .control-btn:active {
+            transform: scale(0.92);
+            background: #6366F1;
+        }
+
+        .control-btn svg {
+            width: 24px;
+            height: 24px;
+        }
+
+        .control-btn.active {
+            background: #6366F1;
+            border-color: #818CF8;
+        }
+
+        .gesture-hint {
+            position: absolute;
+            bottom: 8px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.7);
+            color: white;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            z-index: 25;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .gesture-hint.show {
+            opacity: 1;
+        }
+    </style>
+</head>
+
+<body class="bg-gray-900 min-h-screen flex flex-col text-white">
+
+    <!-- Header -->
+    <header class="p-3 text-center bg-gray-800 shadow-md z-10">
+        <h1 class="text-lg font-bold tracking-wide">{{ event|upper }}</h1>
+        <p class="text-xs text-gray-400">Personalize seu convite</p>
+    </header>
+
+    <!-- Main Editor Area -->
+    <main class="flex-grow flex flex-col items-center justify-center p-3 overflow-hidden">
+
+        <!-- Editor Container -->
+        <div id="editor-container"
+            class="relative bg-gray-300 shadow-2xl rounded-lg overflow-hidden border-2 border-gray-700">
+
+            <!-- User Photo (Background - movable) -->
+            <img id="user-photo" src="" alt="" class="hidden max-w-none">
+
+            <!-- Template Overlay (Foreground - fixed) -->
+            <img id="template-overlay" src="{{ template_url }}" alt="Template">
+
+            <!-- Upload Hint -->
+            <div id="upload-hint"
+                class="absolute inset-0 flex items-center justify-center bg-black/40 z-20 transition-opacity duration-300 cursor-pointer">
+                <div class="text-center p-4">
+                    <svg class="w-10 h-10 mx-auto text-white mb-2" fill="none" stroke="currentColor"
+                        viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z">
+                        </path>
+                    </svg>
+                    <p class="text-white font-medium text-sm">Toque para adicionar sua foto</p>
+                </div>
+            </div>
+
+            <!-- Gesture Hint -->
+            <div id="gesture-hint" class="gesture-hint">
+                📌 Arraste para mover • 🤏 Pinça para zoom
+            </div>
+        </div>
+
+        <!-- Controls Panel -->
+        <div id="controls-panel" class="mt-3 w-full max-w-md hidden">
+
+            <!-- All Controls in One Row -->
+            <div class="bg-gray-800 rounded-xl p-3">
+                <div class="flex items-center justify-center gap-2 flex-wrap">
+
+                    <!-- Zoom Out -->
+                    <button id="zoom-out" class="control-btn" title="Diminuir">
+                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M20 12H4"></path>
+                        </svg>
+                    </button>
+
+                    <!-- Zoom In -->
+                    <button id="zoom-in" class="control-btn" title="Aumentar">
+                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4">
+                            </path>
+                        </svg>
+                    </button>
+
+                    <div class="w-px h-10 bg-gray-600 mx-1"></div>
+
+                    <!-- Rotate Left -->
+                    <button id="rotate-left" class="control-btn" title="Girar esquerda">
+                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M3 10h4V6M3 10l4.5-4.5M3 10c1.5 4 5.5 7 10 7a9 9 0 008-5"></path>
+                        </svg>
+                    </button>
+
+                    <!-- Rotate Right -->
+                    <button id="rotate-right" class="control-btn" title="Girar direita">
+                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M21 10h-4V6M21 10l-4.5-4.5M21 10c-1.5 4-5.5 7-10 7a9 9 0 01-8-5"></path>
+                        </svg>
+                    </button>
+
+                    <div class="w-px h-10 bg-gray-600 mx-1"></div>
+
+                    <!-- Flip Horizontal -->
+                    <button id="flip-h" class="control-btn" title="Espelhar">
+                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M7 21V3M17 21V3M7 12h10"></path>
+                        </svg>
+                    </button>
+
+                    <div class="w-px h-10 bg-gray-600 mx-1"></div>
+
+                    <!-- Reset -->
+                    <button id="reset-btn" class="control-btn" title="Resetar">
+                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15">
+                            </path>
+                        </svg>
+                    </button>
+                </div>
+
+                <p class="text-xs text-gray-500 text-center mt-2">
+                    🖱️ Scroll = Zoom • 🤏 Pinça = Zoom • Arraste = Mover
+                </p>
+            </div>
+        </div>
+
+        <!-- Hidden File Input -->
+        <input type="file" id="file-input" accept="image/*" class="hidden">
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-gray-800 p-3 pb-5 z-10 flex flex-col gap-2 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.3)]">
+        <div class="grid grid-cols-3 gap-2 max-w-md mx-auto w-full">
+            <button id="btn-upload"
+                class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-3 rounded-xl flex items-center justify-center gap-2 transition-colors text-sm">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path>
+                </svg>
+                Foto
+            </button>
+            <button id="btn-save"
+                class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-3 rounded-xl flex items-center justify-center gap-2 transition-colors disabled:opacity-50 text-sm"
+                disabled>
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                </svg>
+                Salvar
+            </button>
+            <button id="btn-share"
+                class="bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-3 rounded-xl flex items-center justify-center gap-2 transition-colors disabled:opacity-50 text-sm"
+                disabled>
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z">
+                    </path>
+                </svg>
+                Enviar
+            </button>
+        </div>
+        <p class="text-xs text-gray-500 text-center">Desenvolvido por Captando</p>
+    </footer>
+
+    <script>
+        // Elements
+        const container = document.getElementById('editor-container');
+        const userPhoto = document.getElementById('user-photo');
+        const templateOverlay = document.getElementById('template-overlay');
+        const uploadHint = document.getElementById('upload-hint');
+        const gestureHint = document.getElementById('gesture-hint');
+        const fileInput = document.getElementById('file-input');
+        const controlsPanel = document.getElementById('controls-panel');
+        const btnUpload = document.getElementById('btn-upload');
+        const btnSave = document.getElementById('btn-save');
+        const btnShare = document.getElementById('btn-share');
+
+        // State
+        let state = {
+            x: 0,
+            y: 0,
+            scale: 1,
+            rotation: 0,
+            flipH: false
+        };
+        let initialState = { ...state };
+
+        // Interaction state
+        let isDragging = false;
+        let lastX = 0, lastY = 0;
+        let initialPinchDistance = null;
+        let initialPinchScale = 1;
+        let initialPinchRotation = 0;
+        let initialPinchAngle = 0;
+
+        // Container sizing
+        templateOverlay.onload = function () {
+            const maxHeight = window.innerHeight - 280;
+            const maxWidth = window.innerWidth - 24;
+            const aspectRatio = this.naturalWidth / this.naturalHeight;
+
+            let width = maxWidth;
+            let height = width / aspectRatio;
+
+            if (height > maxHeight) {
+                height = maxHeight;
+                width = height * aspectRatio;
+            }
+
+            container.style.width = width + 'px';
+            container.style.height = height + 'px';
+        };
+
+        // File upload
+        btnUpload.addEventListener('click', () => fileInput.click());
+        uploadHint.addEventListener('click', () => fileInput.click());
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files && e.target.files[0]) {
+                const reader = new FileReader();
+                reader.onload = (evt) => {
+                    userPhoto.onload = () => {
+                        const containerRect = container.getBoundingClientRect();
+                        const scaleX = containerRect.width / userPhoto.naturalWidth;
+                        const scaleY = containerRect.height / userPhoto.naturalHeight;
+                        state.scale = Math.max(scaleX, scaleY) * 1.3;
+                        state.x = 0;
+                        state.y = 0;
+                        state.rotation = 0;
+                        state.flipH = false;
+                        initialState = { ...state };
+
+                        updatePhotoTransform();
+
+                        userPhoto.classList.remove('hidden');
+                        uploadHint.style.opacity = '0';
+                        uploadHint.style.pointerEvents = 'none';
+                        controlsPanel.classList.remove('hidden');
+                        btnSave.disabled = false;
+                        btnShare.disabled = false;
+
+                        // Show gesture hint briefly
+                        gestureHint.classList.add('show');
+                        setTimeout(() => gestureHint.classList.remove('show'), 3000);
+                    };
+                    userPhoto.src = evt.target.result;
+                };
+                reader.readAsDataURL(e.target.files[0]);
+            }
+        });
+
+        function updatePhotoTransform() {
+            const containerRect = container.getBoundingClientRect();
+            const centerX = containerRect.width / 2;
+            const centerY = containerRect.height / 2;
+
+            const flipX = state.flipH ? -1 : 1;
+
+            userPhoto.style.left = centerX + 'px';
+            userPhoto.style.top = centerY + 'px';
+            userPhoto.style.transform = `
+                translate(-50%, -50%) 
+                translate(${state.x}px, ${state.y}px) 
+                rotate(${state.rotation}deg)
+                scale(${state.scale * flipX}, ${state.scale})
+            `;
+        }
+
+        // Button controls
+        document.getElementById('zoom-in').addEventListener('click', () => {
+            state.scale = Math.min(5, state.scale * 1.2);
+            updatePhotoTransform();
+        });
+
+        document.getElementById('zoom-out').addEventListener('click', () => {
+            state.scale = Math.max(0.2, state.scale * 0.8);
+            updatePhotoTransform();
+        });
+
+        document.getElementById('rotate-left').addEventListener('click', () => {
+            state.rotation -= 15;
+            updatePhotoTransform();
+        });
+
+        document.getElementById('rotate-right').addEventListener('click', () => {
+            state.rotation += 15;
+            updatePhotoTransform();
+        });
+
+        document.getElementById('flip-h').addEventListener('click', () => {
+            state.flipH = !state.flipH;
+            updatePhotoTransform();
+        });
+
+        document.getElementById('reset-btn').addEventListener('click', () => {
+            state = { ...initialState };
+            updatePhotoTransform();
+        });
+
+        // === GESTURE HANDLING ===
+
+        function getPos(e) {
+            if (e.touches && e.touches.length > 0) {
+                return { x: e.touches[0].clientX, y: e.touches[0].clientY };
+            }
+            return { x: e.clientX, y: e.clientY };
+        }
+
+        function getPinchData(e) {
+            if (e.touches.length < 2) return null;
+            const t1 = e.touches[0];
+            const t2 = e.touches[1];
+            const dx = t2.clientX - t1.clientX;
+            const dy = t2.clientY - t1.clientY;
+            return {
+                distance: Math.sqrt(dx * dx + dy * dy),
+                angle: Math.atan2(dy, dx) * 180 / Math.PI,
+                centerX: (t1.clientX + t2.clientX) / 2,
+                centerY: (t1.clientY + t2.clientY) / 2
+            };
+        }
+
+        // Mouse events
+        container.addEventListener('mousedown', startDrag);
+        container.addEventListener('mousemove', moveDrag);
+        container.addEventListener('mouseup', endDrag);
+        container.addEventListener('mouseleave', endDrag);
+
+        // Mouse wheel for zoom
+        container.addEventListener('wheel', (e) => {
+            if (userPhoto.classList.contains('hidden')) return;
+            e.preventDefault();
+
+            const delta = e.deltaY > 0 ? 0.9 : 1.1;
+            state.scale = Math.max(0.2, Math.min(5, state.scale * delta));
+            updatePhotoTransform();
+        }, { passive: false });
+
+        // Touch events
+        container.addEventListener('touchstart', (e) => {
+            if (userPhoto.classList.contains('hidden')) return;
+
+            if (e.touches.length === 2) {
+                // Start pinch gesture
+                const pinch = getPinchData(e);
+                initialPinchDistance = pinch.distance;
+                initialPinchScale = state.scale;
+                initialPinchRotation = state.rotation;
+                initialPinchAngle = pinch.angle;
+                isDragging = false;
+                e.preventDefault();
+            } else if (e.touches.length === 1) {
+                startDrag(e);
+            }
+        }, { passive: false });
+
+        container.addEventListener('touchmove', (e) => {
+            if (userPhoto.classList.contains('hidden')) return;
+
+            if (e.touches.length === 2 && initialPinchDistance) {
+                const pinch = getPinchData(e);
+                if (pinch) {
+                    // Scale
+                    const scaleFactor = pinch.distance / initialPinchDistance;
+                    state.scale = Math.max(0.2, Math.min(5, initialPinchScale * scaleFactor));
+
+                    // Rotation
+                    const angleDiff = pinch.angle - initialPinchAngle;
+                    state.rotation = initialPinchRotation + angleDiff;
+
+                    updatePhotoTransform();
+                }
+                e.preventDefault();
+            } else if (e.touches.length === 1 && isDragging) {
+                moveDrag(e);
+            }
+        }, { passive: false });
+
+        container.addEventListener('touchend', (e) => {
+            if (e.touches.length < 2) {
+                initialPinchDistance = null;
+            }
+            if (e.touches.length === 0) {
+                endDrag();
+            }
+        });
+
+        function startDrag(e) {
+            if (userPhoto.classList.contains('hidden')) return;
+            isDragging = true;
+            const pos = getPos(e);
+            lastX = pos.x;
+            lastY = pos.y;
+            userPhoto.style.cursor = 'grabbing';
+        }
+
+        function moveDrag(e) {
+            if (!isDragging) return;
+            e.preventDefault();
+            const pos = getPos(e);
+            state.x += pos.x - lastX;
+            state.y += pos.y - lastY;
+            lastX = pos.x;
+            lastY = pos.y;
+            updatePhotoTransform();
+        }
+
+        function endDrag() {
+            isDragging = false;
+            userPhoto.style.cursor = 'grab';
+        }
+
+        // === EXPORT ===
+        async function exportImage() {
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+
+            canvas.width = templateOverlay.naturalWidth;
+            canvas.height = templateOverlay.naturalHeight;
+
+            const displayRect = container.getBoundingClientRect();
+            const scaleFactorX = canvas.width / displayRect.width;
+            const scaleFactorY = canvas.height / displayRect.height;
+
+            if (!userPhoto.classList.contains('hidden')) {
+                ctx.save();
+                const centerX = canvas.width / 2 + state.x * scaleFactorX;
+                const centerY = canvas.height / 2 + state.y * scaleFactorY;
+
+                ctx.translate(centerX, centerY);
+                ctx.rotate(state.rotation * Math.PI / 180);
+
+                const flipX = state.flipH ? -1 : 1;
+                const exportScale = state.scale * scaleFactorX;
+
+                ctx.scale(exportScale * flipX, exportScale);
+                ctx.drawImage(userPhoto, -userPhoto.naturalWidth / 2, -userPhoto.naturalHeight / 2);
+                ctx.restore();
+            }
+
+            ctx.drawImage(templateOverlay, 0, 0, canvas.width, canvas.height);
+
+            return new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+        }
+
+        const eventId = {{ event_id }};
+
+        btnSave.addEventListener('click', async () => {
+            const blob = await exportImage();
+            const link = document.createElement('a');
+            link.download = 'meu-convite.png';
+            link.href = URL.createObjectURL(blob);
+            link.click();
+
+            // Track generation
+            fetch('/api/track-generation/' + eventId, { method: 'POST' }).catch(() => { });
+        });
+
+        btnShare.addEventListener('click', async () => {
+            const blob = await exportImage();
+            const file = new File([blob], 'meu-convite.png', { type: 'image/png' });
+
+            if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                try {
+                    await navigator.share({ files: [file], title: 'Meu Convite' });
+                } catch (err) {
+                    console.log('Share cancelled');
+                }
+            } else {
+                const link = document.createElement('a');
+                link.download = 'meu-convite.png';
+                link.href = URL.createObjectURL(blob);
+                link.click();
+            }
+        });
+    </script>
+</body>
+
+</html>
